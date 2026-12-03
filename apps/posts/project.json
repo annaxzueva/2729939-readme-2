@@ -1,0 +1,11 @@
+{
+  "name": "posts",
+  "implicitDependencies": [
+    "core"
+  ],
+  "targets": {
+    "serve": {
+      "command": "node dist/apps/posts/main.js"
+    }
+  }
+}

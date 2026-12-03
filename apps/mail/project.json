@@ -1,0 +1,11 @@
+{
+  "name": "mail",
+  "implicitDependencies": [
+    "core"
+  ],
+  "targets": {
+    "serve": {
+      "command": "node dist/apps/mail/main.js"
+    }
+  }
+}

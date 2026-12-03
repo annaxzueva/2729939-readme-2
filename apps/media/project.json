@@ -1,0 +1,11 @@
+{
+  "name": "media",
+  "implicitDependencies": [
+    "core"
+  ],
+  "targets": {
+    "serve": {
+      "command": "node dist/apps/media/main.js"
+    }
+  }
+}
