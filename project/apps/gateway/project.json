@@ -10,7 +10,7 @@
       ]
     },
     "serve": {
-      "command": "node dist/apps/gateway/main.js",
+      "command": "node dist/apps/gateway/apps/gateway/src/main.js",
       "dependsOn": [
         "build"
       ],
