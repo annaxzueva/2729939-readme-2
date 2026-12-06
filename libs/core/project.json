@@ -1,8 +1,0 @@
-{
-  "name": "core",
-  "targets": {
-    "build": {
-      "command": "tsc -p tsconfig.json"
-    }
-  }
-}
