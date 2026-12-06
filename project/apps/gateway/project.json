@@ -1,0 +1,20 @@
+{
+  "name": "gateway",
+  "projectType": "application",
+  "sourceRoot": "apps/gateway/src",
+  "targets": {
+    "build": {
+      "command": "tsc -p apps/gateway/tsconfig.app.json",
+      "outputs": [
+        "{workspaceRoot}/dist/apps/gateway"
+      ]
+    },
+    "serve": {
+      "command": "node dist/apps/gateway/main.js",
+      "dependsOn": [
+        "build"
+      ],
+      "continuous": true
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "posts",
+  "projectType": "application",
+  "sourceRoot": "apps/posts/src",
+  "targets": {
+    "build": {
+      "command": "tsc -p apps/posts/tsconfig.app.json",
+      "outputs": [
+        "{workspaceRoot}/dist/apps/posts"
+      ]
+    },
+    "serve": {
+      "command": "node dist/apps/posts/main.js",
+      "dependsOn": [
+        "build"
+      ],
+      "continuous": true
+    }
+  }
+}
