@@ -1,0 +1,20 @@
+{
+  "name": "users",
+  "projectType": "application",
+  "sourceRoot": "apps/users/src",
+  "targets": {
+    "build": {
+      "command": "tsc -p apps/users/tsconfig.app.json",
+      "outputs": [
+        "{workspaceRoot}/dist/apps/users"
+      ]
+    },
+    "serve": {
+      "command": "node dist/apps/users/main.js",
+      "dependsOn": [
+        "build"
+      ],
+      "continuous": true
+    }
+  }
+}
