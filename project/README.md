@@ -1,24 +1,29 @@
-# Readme · рабочее пространство Nx
+# Readme · REST-заготовки
 
-Пять заготовок NestJS из схемы задания 1.11 находятся в папке `apps`.
+Данные пользователей, публикаций, комментариев и изображений хранятся в памяти соответствующего процесса. После перезапуска они сбрасываются. Общие интерфейсы находятся в `libs/shared-types`.
 
-| Приложение | Назначение | Порт по умолчанию |
-| --- | --- | --- |
-| users | Пользователи и подписки | 3000 |
-| gateway | Входная точка API | 3001 |
-| posts | Публикации, комментарии и лайки | 3002 |
-| media | Хранение изображений | 3003 |
-| mail | Почтовая рассылка | 3004 |
+## Запуск
 
-## Проверка запуска
+Выполните из папки `project` в PowerShell с Node.js 24 или 26.
 
-Из папки `project` выполните команды в Node.js 24 или 26.
-
-```sh
+```powershell
 npm ci
-npx nx run users:serve
+$env:README_JWT_SECRET = node -p "require('node:crypto').randomBytes(32).toString('hex')"
+$env:NX_ISOLATE_PLUGINS = 'false'
+npx nx run-many -t serve -p users posts media gateway --parallel=4 --outputStyle=stream
 ```
 
-Откройте http://localhost:3000/api. Заготовка вернёт JSON с сообщением `Hello API`. Остановите процесс сочетанием Ctrl+C. Для другого приложения замените `users` на его имя из таблицы. Переменная окружения `PORT` позволяет выбрать другой порт.
+| Сервис | Swagger | Ресурсы под префиксом /api |
+| --- | --- | --- |
+| users | http://127.0.0.1:3000/docs | POST /auth/register, POST /auth/login, PATCH /auth/password, GET /users/me, GET /users/{id}, PUT и DELETE /users/{id}/follow |
+| posts | http://127.0.0.1:3002/docs | GET и POST /posts, GET /posts/search, GET /posts/drafts, GET, PATCH и DELETE /posts/{id}, POST /posts/{id}/repost, PUT и DELETE /posts/{id}/like, GET и POST /posts/{id}/comments, DELETE /posts/comments/{id} |
+| media | http://127.0.0.1:3003/docs | POST /media/{kind} с полем file (avatar или photo), GET /media/{id} |
+| gateway | http://127.0.0.1:3001/docs | GET /services возвращает каталог API |
 
-Для сборки всех пяти приложений выполните `npx nx run-many -t build`. В Windows при ошибке Nx о длине пути сокета в текущем PowerShell задайте `$env:NX_ISOLATE_PLUGINS='false'` и повторите команду.
+OpenAPI JSON каждого сервиса доступен по пути `/docs-json`. Сервис рассылки пока содержит пустой модуль NestJS. Gateway на этом этапе предоставляет каталог, а запросы отправляются напрямую в сервисы.
+
+## Проверка
+
+Зарегистрируйте пользователя через `POST /api/auth/register` с полями `email`, `name`, `password`. Для входа передайте тот же email и пароль в `POST /api/auth/login`. Скопируйте `accessToken` в окно **Authorize** в Swagger выбранного сервиса. В профиле `GET /api/users/me` возвращаются публичные поля, а хеш bcrypt хранится внутри сущности пользователя.
+
+В сервисе публикаций отправьте `{"type":"link","url":"https://example.com"}` в `POST /api/posts`. С ID созданного поста можно проверить просмотр, лайк и добавление комментария.

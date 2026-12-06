@@ -10,7 +10,7 @@
       ]
     },
     "serve": {
-      "command": "node dist/apps/posts/main.js",
+      "command": "node dist/apps/posts/apps/posts/src/main.js",
       "dependsOn": [
         "build"
       ],
