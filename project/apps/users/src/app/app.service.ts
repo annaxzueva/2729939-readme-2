@@ -10,33 +10,36 @@ export class AppService {
 
   async register(input: RegisterDto) {
     const user = await UserEntity.create(input.email, input.name, input.password, input.avatarId);
-    this.users.save(user);
+    await this.users.save(user);
     return this.details(user.publicData().id);
   }
 
   async login(input: LoginDto) {
-    const user = this.users.byEmail(input.email);
+    const user = await this.users.byEmail(input.email);
     if (!user || !await user.comparePassword(input.password)) {
       throw new UnauthorizedException('Invalid email or password');
     }
     return { accessToken: await issueToken(user.publicData().id) };
   }
 
-  details(id: string) {
-    return { ...this.users.byId(id).publicData(), followersCount: this.users.followers(id) };
+  async details(id: string) {
+    const user = await this.users.byId(id);
+    return { ...user.publicData(), followersCount: await this.users.followers(id) };
   }
 
   async changePassword(id: string, passwords: PasswordDto) {
-    const user = this.users.byId(id);
+    const user = await this.users.byId(id);
     if (!await user.comparePassword(passwords.currentPassword)) {
       throw new UnauthorizedException('Invalid current password');
     }
+    const previousHash = user.toRecord().passwordHash;
     await user.changePassword(passwords.newPassword);
+    await this.users.updatePassword(user, previousHash);
   }
 
   follow(id: string, targetId: string, active: boolean) {
     if (id === targetId) throw new BadRequestException('Cannot follow yourself');
-    this.users.setFollow(id, targetId, active);
+    return this.users.setFollow(id, targetId, active);
   }
 }
 

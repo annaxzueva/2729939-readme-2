@@ -54,7 +54,7 @@ export class AppController {
   @ApiBearerAuth()
   @HttpCode(204)
   follow(@CurrentUser() userId: string, @Param('id', ParseUUIDPipe) id: string) {
-    this.users.follow(userId, id, true);
+    return this.users.follow(userId, id, true);
   }
 
   @Delete('users/:id/follow')
@@ -62,7 +62,7 @@ export class AppController {
   @ApiBearerAuth()
   @HttpCode(204)
   unfollow(@CurrentUser() userId: string, @Param('id', ParseUUIDPipe) id: string) {
-    this.users.follow(userId, id, false);
+    return this.users.follow(userId, id, false);
   }
 }
 

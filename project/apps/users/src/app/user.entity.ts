@@ -12,6 +12,15 @@ export class UserEntity {
     );
   }
 
+  static fromRecord(record: User & { passwordHash: string }) {
+    const { id, email, name, avatarId, createdAt, passwordHash } = record;
+    return new UserEntity({ id, email, name, avatarId, createdAt }, passwordHash);
+  }
+
+  toRecord() {
+    return { ...this.publicData(), passwordHash: this.passwordHash };
+  }
+
   comparePassword(password: string) {
     return compare(password, this.passwordHash);
   }

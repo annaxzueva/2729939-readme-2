@@ -1,14 +1,14 @@
 # Readme · REST-заготовки
 
-Данные пользователей, публикаций, комментариев и изображений хранятся в памяти соответствующего процесса. После перезапуска они сбрасываются. Общие интерфейсы находятся в `libs/shared-types`.
+Пользователи и подписки хранятся в MongoDB. Публикации, комментарии и изображения хранятся в памяти соответствующего процесса. Общие интерфейсы находятся в `libs/shared-types`.
 
 ## Запуск
 
-Выполните из папки `project` в PowerShell с Node.js 24 или 26.
+Сначала настройте MongoDB по инструкции ниже. Затем выполните из папки `project` в PowerShell с Node.js 24 или 26.
 
 ```powershell
 npm ci
-$env:README_JWT_SECRET = node -p "require('node:crypto').randomBytes(32).toString('hex')"
+$env:README_JWT_SECRET = ((Get-Content apps/users/.env | Where-Object { $_ -like 'README_JWT_SECRET=*' }) -split '=', 2)[1]
 $env:NX_ISOLATE_PLUGINS = 'false'
 npx nx run-many -t serve -p users posts media gateway --parallel=4 --outputStyle=stream
 ```
@@ -27,3 +27,27 @@ OpenAPI JSON каждого сервиса доступен по пути `/docs
 Зарегистрируйте пользователя через `POST /api/auth/register` с полями `email`, `name`, `password`. Для входа передайте тот же email и пароль в `POST /api/auth/login`. Скопируйте `accessToken` в окно **Authorize** в Swagger выбранного сервиса. В профиле `GET /api/users/me` возвращаются публичные поля, а хеш bcrypt хранится внутри сущности пользователя.
 
 В сервисе публикаций отправьте `{"type":"link","url":"https://example.com"}` в `POST /api/posts`. С ID созданного поста можно проверить просмотр, лайк и добавление комментария.
+
+## MongoDB для users · задание 3.11
+
+Сервис users хранит аккаунты и подписки в MongoDB. Пароли записываются как bcrypt-хеши. Данные в MongoDB сохраняются между перезапусками. Остальные сервисы по-прежнему используют хранилища в памяти.
+
+Выполните из папки project в PowerShell. Нужен запущенный Docker Desktop.
+
+```powershell
+Copy-Item apps/users/.env.example apps/users/.env
+node -p "require('node:crypto').randomBytes(32).toString('hex')"
+```
+
+Впишите результат в MONGO_PASSWORD в файле apps/users/.env. Повторите команду ещё дважды и заполните MONGO_EXPRESS_PASSWORD и README_JWT_SECRET разными значениями. Для пароля MongoDB используйте строку из шестнадцатеричных символов, чтобы её можно было подставить в адрес MongoDB для mongo-express. Приложение users само читает apps/users/.env.
+
+```powershell
+docker compose --env-file apps/users/.env -f apps/users/compose.yaml up -d --wait
+npm ci
+$env:NX_ISOLATE_PLUGINS = 'false'
+npx nx run users:serve
+```
+
+Swagger открыт на http://127.0.0.1:3000/docs. Mongo Express открыт на http://127.0.0.1:8081 и использует MONGO_EXPRESS_USER и MONGO_EXPRESS_PASSWORD. Для запуска всех REST-сервисов используйте одну и ту же строку README_JWT_SECRET из apps/users/.env в переменной окружения текущего терминала, как указано в разделе «Запуск».
+
+Зарегистрируйте пользователя через POST /api/auth/register, запомните id, перезапустите users и проверьте GET /api/users/{id} и POST /api/auth/login. После проверки Docker Compose можно остановить командой docker compose --env-file apps/users/.env -f apps/users/compose.yaml down. Данные хранятся в именованном томе users-mongo.
