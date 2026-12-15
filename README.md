@@ -1,4 +1,9 @@
-# Readme · REST-заготовки
+# Readme · микросервисы и API Gateway
+
+## API Gateway · задание 7.5
+
+Gateway доступен на `http://127.0.0.1:3001/api`, Swagger — на `http://127.0.0.1:3001/docs`.
+Он перенаправляет `/api/auth/*` и `/api/users/*` в users, `/api/posts` и `/api/posts/*` в posts, `/api/media/:id` в media. Передаются метод, query string, тело и заголовок Authorization; статусы и ответы возвращаются фронтенду. Gateway не хранит данные. Для другого расположения сервисов задайте `GATEWAY_USERS_URL`, `GATEWAY_POSTS_URL`, `GATEWAY_MEDIA_URL` перед запуском. Для работы нужны запущенные сервисы и их базы данных.
 
 Пользователи и подписки хранятся в MongoDB. Публикации, комментарии и лайки хранятся в PostgreSQL. Изображения хранятся в памяти сервиса media. Общие интерфейсы находятся в `libs/shared-types`.
 
