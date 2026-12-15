@@ -23,6 +23,10 @@ export class UserRepository implements OnModuleInit {
     }
   }
 
+  emails() {
+    return this.users.distinct('email').exec();
+  }
+
   async byEmail(email: string) {
     const record = await this.users.findOne({ email }).select('+passwordHash').lean().exec();
     return record ? UserEntity.fromRecord(record) : undefined;
