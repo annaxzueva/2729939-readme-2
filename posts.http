@@ -1,0 +1,43 @@
+@posts = http://127.0.0.1:3002/api
+@users = http://127.0.0.1:3000/api
+@email = practice@example.test
+@password = Practice123
+
+### Зарегистрироваться один раз
+POST {{users}}/auth/register
+Content-Type: application/json
+
+{"email":"{{email}}","password":"{{password}}","name":"Readme Practice"}
+
+### Войти
+# @name login
+POST {{users}}/auth/login
+Content-Type: application/json
+
+{"email":"{{email}}","password":"{{password}}"}
+
+### Создать публикацию
+# @name createPost
+POST {{posts}}/posts
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"type":"link","url":"https://example.com","description":"Демонстрационная ссылка","tags":["docs"]}
+
+### Список публикаций
+GET {{posts}}/posts
+
+### Получить публикацию
+GET {{posts}}/posts/{{createPost.response.body.$.id}}
+
+### Изменить публикацию
+PATCH {{posts}}/posts/{{createPost.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"description":"Обновлённое описание"}
+
+### Удалить публикацию
+DELETE {{posts}}/posts/{{createPost.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
