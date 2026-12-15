@@ -11,6 +11,10 @@ import { PostRepository } from './post.repository';
 export class AppService {
   constructor(private readonly repository: PostRepository) {}
 
+  countByAuthor(authorId: string) {
+    return this.repository.countByAuthor(authorId);
+  }
+
   private async published(id: string) {
     const post = await this.repository.byId(id);
     if (post.status !== 'published') throw new NotFoundException('Post not found');

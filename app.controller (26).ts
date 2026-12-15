@@ -42,6 +42,12 @@ function Filters() {
 export class AppController {
   constructor(private readonly posts: AppService) {}
 
+  @Get('count')
+  @ApiQuery({ name: 'authorId', required: true, type: String })
+  count(@Query('authorId', ParseUUIDPipe) authorId: string) {
+    return { count: this.posts.countByAuthor(authorId) };
+  }
+
   @Get()
   @Filters()
   list(@Query(new SchemaPipe(querySchema)) query: PostQuery) {
