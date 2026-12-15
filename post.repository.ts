@@ -22,6 +22,10 @@ function toRow({ id, authorId, status, tags, createdAt, publishedAt, originalId,
 export class PostRepository {
   constructor(private readonly db: PrismaService) {}
 
+  countByAuthor(authorId: string) {
+    return this.db.post.count({ where: { authorId, status: 'published' } });
+  }
+
   async byId(id: string) {
     const post = await this.db.post.findUnique({ where: { id }, include });
     if (!post) throw new NotFoundException('Post not found');
