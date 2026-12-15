@@ -1,5 +1,7 @@
 import { serve } from '../../../libs/shared-rest/src';
+import { queues, rabbitUrl } from '../../../libs/shared-rest/src/rmq';
 import { AppModule } from './app/app.module';
 
-void serve(AppModule, 'Readme Posts', 3002);
+rabbitUrl();
+void serve(AppModule, 'Readme Mail', 3004, queues.mail);
 

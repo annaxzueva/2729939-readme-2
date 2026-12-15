@@ -1,29 +1,39 @@
 services:
-  postgres:
-    image: postgres:14
+  rabbitmq:
+    image: rabbitmq:4-management
     environment:
-      POSTGRES_DB: readme_posts
-      POSTGRES_USER: readme
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      RABBITMQ_DEFAULT_USER: ${MAIL_RABBIT_USER:?Set MAIL_RABBIT_USER}
+      RABBITMQ_DEFAULT_PASS: ${MAIL_RABBIT_PASSWORD:?Set MAIL_RABBIT_PASSWORD}
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
     volumes:
-      - posts-postgres:/var/lib/postgresql/data
+      - mail-rabbitmq:/var/lib/rabbitmq
     healthcheck:
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "readme", "-d", "readme_posts"]
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s
       timeout: 5s
       retries: 12
-  pgadmin:
-    image: dpage/pgadmin4:9
+  mongo:
+    image: mongo:8.0
     environment:
-      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:?Set PGADMIN_EMAIL}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?Set PGADMIN_PASSWORD}
-    depends_on:
-      postgres:
-        condition: service_healthy
+      MONGO_INITDB_ROOT_USERNAME: ${MAIL_MONGO_USER:?Set MAIL_MONGO_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MAIL_MONGO_PASSWORD:?Set MAIL_MONGO_PASSWORD}
     ports:
-      - "127.0.0.1:5050:80"
+      - "127.0.0.1:27018:27017"
+    volumes:
+      - mail-mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--host", "127.0.0.1", "--quiet", "--eval", "quit(db.adminCommand({ping: 1}).ok ? 0 : 1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 volumes:
-  posts-postgres:
+  mail-rabbitmq:
+  mail-mongo:
 

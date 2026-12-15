@@ -1,0 +1,16 @@
+@users = http://127.0.0.1:3000/api
+@mail = http://127.0.0.1:3004/api
+@email = practice@example.test
+@password = Practice123
+
+### Войти зарегистрированным пользователем
+# @name login
+POST {{users}}/auth/login
+Content-Type: application/json
+
+{"email":"{{email}}","password":"{{password}}"}
+
+### Запланировать отправку дайджеста
+POST {{mail}}/notifications/digest
+Authorization: Bearer {{login.response.body.$.accessToken}}
+

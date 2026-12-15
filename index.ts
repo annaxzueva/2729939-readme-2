@@ -5,6 +5,7 @@ import { NestFactory } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { Request } from 'express';
+import { attachRabbit } from './rmq';
 
 function jwt() {
   const secret = process.env.README_JWT_SECRET;
@@ -55,12 +56,19 @@ export const CurrentUser = createParamDecorator((_data: unknown, ctx: ExecutionC
   ctx.switchToHttp().getRequest<AuthenticatedRequest>().userId,
 );
 
-export async function serve(module: Type, title: string, defaultPort: number) {
+export async function serve(module: Type, title: string, defaultPort: number, queue?: string) {
   const app = await NestFactory.create(module);
   app.setGlobalPrefix('api');
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   const config = new DocumentBuilder().setTitle(title).setVersion('0.1').addBearerAuth().build();
   SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, config));
+  const rabbit = process.env.README_RMQ_URL;
+  if (queue && rabbit) {
+    attachRabbit(app, queue, rabbit);
+    await app.init();
+    await app.startAllMicroservices();
+  }
+  app.enableShutdownHooks();
   await app.listen(Number(process.env.PORT ?? defaultPort), '127.0.0.1');
 }
 

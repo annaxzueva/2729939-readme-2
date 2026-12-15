@@ -63,6 +63,17 @@ export class PostRepository {
     return rows.map(fromRow);
   }
 
+  async forDigest(since: Date, until: Date) {
+    const rows = await this.db.post.findMany({
+      where: { status: 'published', publishedAt: { gt: since, lte: until } },
+      select: { id: true, content: true }, orderBy: [{ publishedAt: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map(({ id, content }) => {
+      const post = content as PostContent;
+      return { id, type: post.type, title: 'title' in post ? post.title : undefined };
+    });
+  }
+
   async authorOf(id: string) {
     return (await this.db.post.findUnique({ where: { id }, select: { authorId: true } }))?.authorId;
   }

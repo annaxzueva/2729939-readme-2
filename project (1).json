@@ -10,7 +10,7 @@
       ]
     },
     "serve": {
-      "command": "node dist/apps/mail/main.js",
+      "command": "node --env-file-if-exists=apps/mail/.env dist/apps/mail/apps/mail/src/main.js",
       "dependsOn": [
         "build"
       ],

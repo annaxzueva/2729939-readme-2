@@ -20,7 +20,7 @@ npx nx run-many -t serve -p users posts media gateway --parallel=4 --outputStyle
 | media | http://127.0.0.1:3003/docs | POST /media/{kind} с полем file (avatar или photo), GET /media/{id} |
 | gateway | http://127.0.0.1:3001/docs | GET /services возвращает каталог API |
 
-OpenAPI JSON каждого сервиса доступен по пути `/docs-json`. Сервис рассылки пока содержит пустой модуль NestJS. Gateway на этом этапе предоставляет каталог, а запросы отправляются напрямую в сервисы.
+OpenAPI JSON каждого сервиса доступен по пути `/docs-json`. Настройка сервиса рассылки приведена ниже. Gateway на этом этапе предоставляет каталог, а запросы отправляются напрямую в сервисы.
 
 ## Проверка
 
@@ -90,3 +90,28 @@ PgAdmin доступен по адресу http://127.0.0.1:5050. Использ
 - Дату публикации можно изменить через `PATCH /api/posts/{id}`, передав `publishedAt` в формате ISO 8601.
 
 Параметры запросов и схемы токенов доступны в Swagger на `/docs`.
+
+## Почтовые уведомления · задание 6.7
+
+Сервис mail отвечает на POST /api/notifications/digest кодом 202 после передачи задания в RabbitMQ. Воркер запрашивает адреса всех зарегистрированных пользователей и опубликованные записи за новый период через очереди RabbitMQ, затем рассылает дайджест по SMTP. MongoDB хранит дату последней рассылки и получателей, которым уже отправлено письмо из текущего пакета. При ошибке SMTP запусти рассылку повторно. SMTP может принять письмо непосредственно перед сбоем записи статуса в MongoDB. В таком случае возможна повторная доставка.
+
+1. Запусти MongoDB для users и PostgreSQL для posts по инструкциям выше. Примени миграции.
+2. Выполни команды из папки project.
+
+```powershell
+Copy-Item apps/mail/.env.example apps/mail/.env
+node -p "require('node:crypto').randomBytes(24).toString('hex')"
+```
+
+Сгенерируй два разных пароля. Заполни MAIL_RABBIT_PASSWORD и MAIL_MONGO_PASSWORD в apps/mail/.env и подставь их вместо REPLACE_RABBIT_PASSWORD и REPLACE_MONGO_PASSWORD в адресах подключения.
+
+```powershell
+docker compose --env-file apps/mail/.env -f apps/mail/compose.yaml up -d --wait
+npm ci
+$env:README_RMQ_URL = ((Get-Content apps/mail/.env | Where-Object { $_ -like 'README_RMQ_URL=*' }) -split '=', 2)[1]
+$env:README_JWT_SECRET = ((Get-Content apps/users/.env | Where-Object { $_ -like 'README_JWT_SECRET=*' }) -split '=', 2)[1]
+$env:NX_ISOLATE_PLUGINS = 'false'
+npx nx run-many -t serve -p users posts mail --parallel=3 --outputStyle=stream
+```
+
+Зарегистрируй пользователя, войди и опубликуй пост. Затем отправь запрос из apps/mail/mail.http с access token. Письмо появится в Mailpit на http://127.0.0.1:8025. При повторном запросе без новых публикаций письма не отправляются. Swagger сервиса mail доступен на http://127.0.0.1:3004/docs.
