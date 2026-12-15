@@ -20,12 +20,14 @@ model Post {
   status     PostStatus
   tags       String[]
   createdAt  DateTime
+  publishedAt DateTime?
   originalId String?    @db.Uuid
   likes      Like[]
   comments   Comment[]
 
   @@unique([authorId, originalId])
   @@index([status, createdAt])
+  @@index([status, publishedAt])
 }
 
 model Like {

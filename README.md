@@ -77,3 +77,16 @@ npx nx run posts:db-fill
 Запусти users и posts с общим `README_JWT_SECRET` по инструкции в разделе «Запуск». Для CRUD отправь запросы из файла `apps/posts/posts.http` в порядке их расположения, начиная с регистрации и входа.
 
 PgAdmin доступен по адресу http://127.0.0.1:5050. Используй `PGADMIN_EMAIL` и `PGADMIN_PASSWORD` из файла `.env`. В PgAdmin зарегистрируй сервер с хостом `postgres`, портом `5432`, базой `readme_posts`, пользователем `readme` и паролем `POSTGRES_PASSWORD`. После заполнения базы в Query Tool можно выполнить `SELECT "id", "status" FROM "Post";` и `SELECT "postId", count(*) FROM "Comment" GROUP BY "postId";`.
+
+## Фильтры и авторизация · задание 5.5
+
+После обновления запустите `npx nx run posts:db-migrate`. Миграция переносит даты создания существующих постов в поле даты публикации.
+
+- `POST /api/auth/login` возвращает access token (1 час) и refresh token (7 дней).
+- Для защищённых запросов передавайте access token в заголовке `Authorization: Bearer …`.
+- Для обновления отправьте `{"refreshToken":"…"}` в `POST /api/auth/refresh`. Сервер выдаст новую пару. Старый refresh token действует до истечения срока.
+- `GET /api/posts?type=link&tag=docs&sort=date&page=1&limit=10` фильтрует и разбивает выборку в PostgreSQL. `limit` по умолчанию равен 25. Для комментариев по умолчанию возвращается до 50 записей.
+- `GET /api/posts/search?q=nestjs` ищет по словам в заголовке опубликованных постов и возвращает до 20 совпадений.
+- Дату публикации можно изменить через `PATCH /api/posts/{id}`, передав `publishedAt` в формате ISO 8601.
+
+Параметры запросов и схемы токенов доступны в Swagger на `/docs`.

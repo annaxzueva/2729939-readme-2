@@ -41,3 +41,12 @@ Content-Type: application/json
 DELETE {{posts}}/posts/{{createPost.response.body.$.id}}
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
+
+### Получить новую пару токенов
+POST {{users}}/auth/refresh
+Content-Type: application/json
+
+{"refreshToken":"{{login.response.body.$.refreshToken}}"}
+
+### Фильтры и пагинация
+GET {{posts}}/posts?type=link&sort=date&page=1&limit=10

@@ -51,5 +51,13 @@ export class UserDto implements User {
 
 export class TokenDto {
   @ApiProperty() accessToken!: string;
+  @ApiProperty() refreshToken!: string;
 }
 
+
+export class RefreshDto {
+  @ApiProperty()
+  @IsString()
+  @Length(1, 4096)
+  refreshToken!: string;
+}
