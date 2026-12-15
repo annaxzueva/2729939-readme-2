@@ -1,20 +1,21 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { Post as Row } from '@readme/posts-prisma';
+import { Prisma, type Post as Row } from '@readme/posts-prisma';
 import type { Comment, Post, PostContent } from '../../../../libs/shared-types/src';
+import type { PostQuery } from './post.dto';
 import { PrismaService } from './prisma.module';
 
 type Counts = { likes: number; comments: number };
 const include = { _count: { select: { likes: true, comments: true } } } as const;
 
-function fromRow({ content, createdAt, originalId, _count, ...fields }: Row & { _count: Counts }) {
+function fromRow({ content, createdAt, publishedAt, originalId, _count, ...fields }: Row & { _count: Counts }) {
   return {
     ...content as PostContent, ...fields, createdAt: createdAt.toISOString(),
-    originalId: originalId ?? undefined, likesCount: _count.likes, commentsCount: _count.comments,
+    publishedAt: (publishedAt ?? createdAt).toISOString(), originalId: originalId ?? undefined, likesCount: _count.likes, commentsCount: _count.comments,
   };
 }
 
-function toRow({ id, authorId, status, tags, createdAt, originalId, ...content }: Post) {
-  return { id, authorId, status, tags, createdAt: new Date(createdAt), originalId, content };
+function toRow({ id, authorId, status, tags, createdAt, publishedAt, originalId, ...content }: Post) {
+  return { id, authorId, status, tags, createdAt: new Date(createdAt), publishedAt: new Date(publishedAt ?? createdAt), originalId, content };
 }
 
 @Injectable()
@@ -27,8 +28,49 @@ export class PostRepository {
     return fromRow(post);
   }
 
-  async list() {
-    return (await this.db.post.findMany({ include })).map(fromRow);
+  async list(query: PostQuery, draftOwner?: string) {
+    const orderBy: Prisma.PostOrderByWithRelationInput[] = [];
+    if (query.sort === 'comments') orderBy.push({ comments: { _count: 'desc' } });
+    if (query.sort === 'likes' || query.sort === 'popularity') orderBy.push({ likes: { _count: 'desc' } });
+    orderBy.push({ publishedAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }, { id: 'desc' });
+    if (draftOwner && query.authorId && query.authorId !== draftOwner) return [];
+    const rows = await this.db.post.findMany({
+      where: {
+        status: draftOwner ? 'draft' : 'published', authorId: draftOwner ?? query.authorId,
+        tags: query.tag ? { has: query.tag } : undefined,
+        content: query.type ? { path: ['type'], equals: query.type } : undefined,
+      },
+      orderBy, include, skip: (query.page - 1) * query.limit, take: query.limit,
+    });
+    return rows.map(fromRow);
+  }
+
+  async search(words: string[]) {
+    if (!words.length) return [];
+    const matches = await this.db.$queryRaw<{ id: string }[]>(Prisma.sql`
+      SELECT "id" FROM "Post"
+      WHERE "status" = 'published'
+        AND EXISTS (
+          SELECT 1 FROM regexp_split_to_table(lower("content"->>'title'), '[^[:alnum:]]+') AS token
+          WHERE token IN (${Prisma.join(words)})
+        )
+      ORDER BY "publishedAt" DESC NULLS LAST, "createdAt" DESC, "id" DESC LIMIT 20
+    `);
+    const rows = await this.db.post.findMany({
+      where: { id: { in: matches.map(({ id }) => id) }, status: 'published' },
+      orderBy: [{ publishedAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }, { id: 'desc' }], include,
+    });
+    return rows.map(fromRow);
+  }
+
+  async authorOf(id: string) {
+    return (await this.db.post.findUnique({ where: { id }, select: { authorId: true } }))?.authorId;
+  }
+
+  async hasRepost(authorId: string, originalId: string) {
+    return Boolean(await this.db.post.findUnique({
+      where: { authorId_originalId: { authorId, originalId } }, select: { id: true },
+    }));
   }
 
   async create(post: Post) {
@@ -50,9 +92,9 @@ export class PostRepository {
     return this.byId(postId);
   }
 
-  async commentsFor(postId: string, page: number) {
+  async commentsFor(postId: string, page: number, limit: number) {
     const rows = await this.db.comment.findMany({
-      where: { postId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * 50, take: 50,
+      where: { postId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * limit, take: limit,
     });
     return rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }));
   }

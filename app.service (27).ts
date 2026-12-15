@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { issueToken } from '../../../../libs/shared-rest/src';
+import { issueTokens, verifyToken } from '../../../../libs/shared-rest/src';
 import { LoginDto, PasswordDto, RegisterDto } from './user.dto';
 import { UserEntity } from './user.entity';
 import { UserRepository } from './user.repository';
@@ -19,7 +19,13 @@ export class AppService {
     if (!user || !await user.comparePassword(input.password)) {
       throw new UnauthorizedException('Invalid email or password');
     }
-    return { accessToken: await issueToken(user.publicData().id) };
+    return issueTokens(user.publicData().id);
+  }
+
+  async refresh(token: string) {
+    const id = await verifyToken(token, 'refresh');
+    await this.users.byId(id);
+    return issueTokens(id);
   }
 
   async details(id: string) {

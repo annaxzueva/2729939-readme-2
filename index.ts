@@ -14,8 +14,26 @@ function jwt() {
   return new JwtService({ secret });
 }
 
-export function issueToken(userId: string) {
-  return jwt().signAsync({ sub: userId }, { algorithm: 'HS256', expiresIn: '1h' });
+type TokenUse = 'access' | 'refresh';
+
+export async function issueTokens(userId: string) {
+  const signer = jwt();
+  const [accessToken, refreshToken] = await Promise.all([
+    signer.signAsync({ sub: userId, tokenUse: 'access' }, { algorithm: 'HS256', expiresIn: '1h' }),
+    signer.signAsync({ sub: userId, tokenUse: 'refresh' }, { algorithm: 'HS256', expiresIn: '7d' }),
+  ]);
+  return { accessToken, refreshToken };
+}
+
+export async function verifyToken(token: string, use: TokenUse) {
+  const verifier = jwt();
+  try {
+    const payload = await verifier.verifyAsync<{ sub: string; tokenUse: TokenUse }>(token, { algorithms: ['HS256'] });
+    if (payload.tokenUse !== use || typeof payload.sub !== 'string') throw new UnauthorizedException();
+    return payload.sub;
+  } catch {
+    throw new UnauthorizedException('Invalid or expired token');
+  }
 }
 
 interface AuthenticatedRequest extends Request {
@@ -28,14 +46,8 @@ export class AuthGuard {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const token = /^Bearer (\S+)$/i.exec(request.headers.authorization ?? '')?.[1];
     if (!token) throw new UnauthorizedException('Bearer token required');
-    const verifier = jwt();
-    try {
-      const payload = await verifier.verifyAsync<{ sub: string }>(token, { algorithms: ['HS256'] });
-      request.userId = payload.sub;
-      return true;
-    } catch {
-      throw new UnauthorizedException('Invalid or expired token');
-    }
+    request.userId = await verifyToken(token, 'access');
+    return true;
   }
 }
 

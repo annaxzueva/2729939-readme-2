@@ -6,7 +6,7 @@ import {
 } from '@nestjs/swagger';
 import { AuthGuard, CurrentUser } from '../../../../libs/shared-rest/src';
 import { AppService } from './app.service';
-import { LoginDto, PasswordDto, RegisterDto, TokenDto, UserDto } from './user.dto';
+import { LoginDto, PasswordDto, RefreshDto, RegisterDto, TokenDto, UserDto } from './user.dto';
 
 @ApiTags('Users')
 @Controller()
@@ -25,6 +25,14 @@ export class AppController {
   @ApiUnauthorizedResponse()
   login(@Body() dto: LoginDto) {
     return this.users.login(dto);
+  }
+
+  @Post('auth/refresh')
+  @HttpCode(200)
+  @ApiOkResponse({ type: TokenDto })
+  @ApiUnauthorizedResponse()
+  refresh(@Body() dto: RefreshDto) {
+    return this.users.refresh(dto.refreshToken);
   }
 
   @Get('users/me')

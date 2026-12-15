@@ -27,31 +27,13 @@ export class AppService {
     return this.published(id);
   }
 
-  async list(query: PostQuery, draftOwner?: string) {
-    const posts = (await this.repository.list())
-      .filter((post) => draftOwner
-        ? post.status === 'draft' && post.authorId === draftOwner
-        : post.status === 'published')
-      .filter((post) => !query.authorId || post.authorId === query.authorId)
-      .filter((post) => !query.type || post.type === query.type)
-      .filter((post) => !query.tag || post.tags.includes(query.tag));
-    posts.sort((a, b) => {
-      if (query.sort === 'comments') return b.commentsCount - a.commentsCount || b.createdAt.localeCompare(a.createdAt);
-      if (query.sort !== 'date') return b.likesCount - a.likesCount || b.createdAt.localeCompare(a.createdAt);
-      return b.createdAt.localeCompare(a.createdAt);
-    });
-    const from = (query.page - 1) * 25;
-    return posts.slice(from, from + 25);
+  list(query: PostQuery, draftOwner?: string) {
+    return this.repository.list(query, draftOwner);
   }
 
-  async search(search: string) {
+  search(search: string) {
     const words = search.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-    return (await this.repository.list())
-      .filter((post) => post.status === 'published' && 'title' in post && words.some((word) => {
-        return post.title.toLowerCase().split(/[^\p{L}\p{N}]+/u).includes(word);
-      }))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, 20);
+    return this.repository.search(words);
   }
 
   create(authorId: string, input: unknown) {
@@ -71,7 +53,7 @@ export class AppService {
     const body = readContent({ ...current, ...patch });
     const post: Post = {
       ...body, id, authorId: current.authorId, createdAt: current.createdAt, originalId: current.originalId,
-      tags: meta.tags ?? current.tags, status: meta.status ?? current.status,
+      tags: meta.tags ?? current.tags, status: meta.status ?? current.status, publishedAt: meta.publishedAt ?? current.publishedAt,
     };
     return this.repository.update(post);
   }
@@ -84,11 +66,11 @@ export class AppService {
   async repost(id: string, owner: string) {
     const source = await this.published(id);
     const originalId = source.originalId ?? source.id;
-    const posts = await this.repository.list();
-    if (source.authorId === owner || posts.find((post) => post.id === originalId)?.authorId === owner) {
+    const originalAuthor = await this.repository.authorOf(originalId);
+    if (source.authorId === owner || originalAuthor === owner) {
       throw new BadRequestException('Cannot repost your own post');
     }
-    if (posts.some((post) => post.authorId === owner && post.originalId === originalId)) {
+    if (await this.repository.hasRepost(owner, originalId)) {
       throw new ConflictException('Already reposted');
     }
     const post: Post = {
@@ -109,9 +91,9 @@ export class AppService {
     return this.repository.setLike(id, owner, active);
   }
 
-  async comments(id: string, page: number) {
+  async comments(id: string, page: number, limit: number) {
     await this.published(id);
-    return this.repository.commentsFor(id, page);
+    return this.repository.commentsFor(id, page, limit);
   }
 
   async addComment(id: string, authorId: string, text: string) {

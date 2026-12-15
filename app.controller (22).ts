@@ -4,7 +4,7 @@ import {
 import { ApiBearerAuth, ApiBody, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AuthGuard, CurrentUser } from '../../../../libs/shared-rest/src';
 import { AppService } from './app.service';
-import { commentSchema, querySchema, searchSchema, validate } from './post.dto';
+import { commentQuery, commentSchema, createSchema, patchSchema, PostQuery, querySchema, SchemaPipe, searchSchema } from './post.dto';
 
 const Authorized = () => applyDecorators(UseGuards(AuthGuard), ApiBearerAuth());
 const string = { type: 'string' as const };
@@ -32,7 +32,8 @@ function Filters() {
     ApiQuery({ name: 'type', required: false, enum: Object.keys(variants) }),
     ApiQuery({ name: 'tag', required: false, type: String }),
     ApiQuery({ name: 'sort', required: false, enum: ['date', 'likes', 'comments', 'popularity'] }),
-    ApiQuery({ name: 'page', required: false, type: Number }),
+    ApiQuery({ name: 'page', required: false, type: Number, schema: { minimum: 1, default: 1 } }),
+    ApiQuery({ name: 'limit', required: false, schema: { type: 'integer', minimum: 1, maximum: 25, default: 25 } }),
   );
 }
 
@@ -43,27 +44,27 @@ export class AppController {
 
   @Get()
   @Filters()
-  list(@Query() query: unknown) {
-    return this.posts.list(validate(querySchema, query));
+  list(@Query(new SchemaPipe(querySchema)) query: PostQuery) {
+    return this.posts.list(query);
   }
 
   @Get('drafts')
   @Filters()
   @Authorized()
-  drafts(@CurrentUser() userId: string, @Query() query: unknown) {
-    return this.posts.list(validate(querySchema, query), userId);
+  drafts(@CurrentUser() userId: string, @Query(new SchemaPipe(querySchema)) query: PostQuery) {
+    return this.posts.list(query, userId);
   }
 
   @Get('search')
   @ApiQuery({ name: 'q', type: String })
-  search(@Query('q') query: string) {
-    return this.posts.search(validate(searchSchema, query));
+  search(@Query('q', new SchemaPipe(searchSchema)) query: string) {
+    return this.posts.search(query);
   }
 
   @Post()
   @Authorized()
   @ApiBody({ schema: postBody })
-  create(@CurrentUser() userId: string, @Body() body: unknown) {
+  create(@CurrentUser() userId: string, @Body(new SchemaPipe(createSchema)) body: unknown) {
     return this.posts.create(userId, body);
   }
 
@@ -75,8 +76,8 @@ export class AppController {
   @Patch(':id')
   @Authorized()
   @ApiBody({ schema: { type: 'object', additionalProperties: true,
-    example: { status: 'draft', tags: ['nestjs'] } } })
-  edit(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() userId: string, @Body() body: unknown) {
+    example: { status: 'draft', tags: ['nestjs'], publishedAt: '2026-01-02T10:00:00Z' } } })
+  edit(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() userId: string, @Body(new SchemaPipe(patchSchema)) body: unknown) {
     return this.posts.edit(id, userId, body);
   }
 
@@ -107,15 +108,16 @@ export class AppController {
 
   @Get(':id/comments')
   @ApiQuery({ name: 'page', required: false, type: Number })
-  comments(@Param('id', ParseUUIDPipe) id: string, @Query('page') page: string | undefined) {
-    return this.posts.comments(id, validate(querySchema, { page }).page);
+  @ApiQuery({ name: 'limit', required: false, schema: { type: 'integer', minimum: 1, maximum: 50, default: 50 } })
+  comments(@Param('id', ParseUUIDPipe) id: string, @Query(new SchemaPipe(commentQuery)) query: { page: number; limit: number }) {
+    return this.posts.comments(id, query.page, query.limit);
   }
 
   @Post(':id/comments')
   @Authorized()
   @ApiBody({ schema: { type: 'object', required: ['text'], properties: { text: { ...string, minLength: 10, maxLength: 300 } } } })
-  comment(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() userId: string, @Body() body: unknown) {
-    return this.posts.addComment(id, userId, validate(commentSchema, body).text);
+  comment(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() userId: string, @Body(new SchemaPipe(commentSchema)) body: { text: string }) {
+    return this.posts.addComment(id, userId, body.text);
   }
 
   @Delete('comments/:id')

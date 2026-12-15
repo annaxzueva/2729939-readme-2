@@ -19,6 +19,7 @@ export type Post = PostContent & {
   status: 'published' | 'draft';
   tags: string[];
   createdAt: string;
+  publishedAt?: string;
   originalId?: string;
 };
 

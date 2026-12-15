@@ -13,7 +13,8 @@ async function seed() {
       await tx.post.upsert({
         where: { id }, update: {},
         create: { id, authorId: author, content: { type: 'link', url, description },
-          status: 'published', tags: ['docs'], createdAt: new Date('2026-01-01T10:00:00Z') },
+          status: 'published', tags: ['docs'], createdAt: new Date('2026-01-01T10:00:00Z'),
+          publishedAt: new Date('2026-01-01T10:00:00Z') },
       });
       const commentId = `741ac1d7-ae32-414e-981a-5e1a00a1521${index}`;
       await tx.comment.upsert({
